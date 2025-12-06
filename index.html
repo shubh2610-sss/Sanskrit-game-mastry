@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sanskrit Lakāra Mastery</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: "Trebuchet MS", sans-serif;
+    background: #f7f2e8;
+    text-align: center;
+}
+
+#container {
+    margin: 30px auto;
+    padding: 20px;
+    width: 85%;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 0 12px #666;
+}
+
+/* Buttons */
+button {
+    padding: 12px 25px;
+    margin: 10px;
+    font-size: 18px;
+    cursor: pointer;
+    border-radius: 6px;
+    border: none;
+    background: #e3e3ff;
+}
+button:hover {
+    background: #cfcfff;
+}
+
+.option-btn {
+    width: 220px;
+}
+
+/* Timer */
+#timer {
+    font-size: 28px;
+    font-weight: bold;
+    color: darkred;
+}
+
+/* Progress bar */
+#progressbar {
+    width: 100%;
+    background: #ddd;
+    height: 15px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+}
+#progress {
+    height: 100%;
+    width: 100%;
+    background: #28a745;
+    transition: width 0.3s linear;
+}
+
+/* Animations */
+.correct {
+    animation: pop 0.5s ease;
+}
+@keyframes pop {
+    0% {transform: scale(1);}
+    50% {transform: scale(1.25);}
+    100% {transform: scale(1);}
+}
+
+.wrong {
+    animation: shake 0.4s ease;
+}
+@keyframes shake {
+    0% { transform: translateX(0);}
+    20% { transform: translateX(-6px);}
+    50% { transform: translateX(6px);}
+    80% { transform: translateX(-6px);}
+    100% { transform: translateX(0);}
+}
+
+/* Certificate */
+#certificate {
+    display: none;
+    margin-top: 30px;
+    padding: 30px;
+    border: 5px solid goldenrod;
+    background: #fffdf2;
+    width: 70%;
+    margin-left: auto;
+    margin-right: auto;
+}
+#certificate h2 {
+    font-size: 32px;
+}
+
+/* Leaderboard */
+#leaderboard-box {
+    display: none;
+}
+.leader-item {
+    font-size: 20px;
+    margin: 5px;
+}
+
+/* Study Mode */
+#study-mode {
+    display: none;
+}
+.study-box {
+    background: #eef3ff;
+    padding: 15px;
+    border-radius: 10px;
+    margin: 15px;
+}
+
+/* Hidden */
+.hidden {
+    display: none;
+}
+</style>
+
+</head>
+<body>
+
+<div id="container">
+
+    <h1>📘 Sanskrit Lakāra Learning Game</h1>
+
+    <!-- MAIN MENU -->
+    <div id="menu">
+        <button onclick="startGame()">Start Game</button>
+        <button onclick="showStudyMode()">Lakāra Study Mode</button>
+        <button onclick="showLeaderboard()">Leaderboard</button>
+    </div>
+
+    <!-- PROGRESS BAR -->
+    <div id="progressbar" class="hidden">
+        <div id="progress"></div>
+    </div>
+
+    <!-- GAME AREA -->
+    <div id="game-area" class="hidden">
+
+        <h2 id="level-title">Level 1</h2>
+
+        <p id="timer">Time: 20</p>
+
+        <h3 id="question">Loading question...</h3>
+        <div id="options"></div>
+
+        <p id="result"></p>
+
+        <p><b>Score:</b> <span id="score">0</span></p>
+        <p><b>Question:</b> <span id="qnum">1</span> / <span id="total">10</span></p>
+
+        <button onclick="nextQuestion()">Next</button>
+    </div>
+
+    <!-- STUDY MODE -->
+    <div id="study-mode">
+        <h2>📘 Lakāra Study Mode</h2>
+
+        <div class="study-box">
+            <h3>लट् (Present Tense)</h3>
+            <p>Example: गच्छति (he goes)</p>
+        </div>
+
+        <div class="study-box">
+            <h3>लङ् (Past Tense)</h3>
+            <p>Example: अगच्छत् (he went)</p>
+        </div>
+
+        <div class="study-box">
+            <h3>लृट् (Future Tense)</h3>
+            <p>Example: गमिष्यति (he will go)</p>
+        </div>
+
+        <div class="study-box">
+            <h3>लोट् (Imperative)</h3>
+            <p>Example: वदतु (let him speak)</p>
+        </div>
+
+        <button onclick="returnMenu()">Back</button>
+    </div>
+
+    <!-- CERTIFICATE -->
+    <div id="certificate">
+        <h2>🏆 Certificate of Completion</h2>
+        <p id="cert-text"></p>
+        <button onclick="returnMenu()">Back to Menu</button>
+    </div>
+
+    <!-- LEADERBOARD -->
+    <div id="leaderboard-box">
+        <h2>🏅 Leaderboard</h2>
+        <div id="leaderboard-list"></div>
+        <button onclick="returnMenu()">Back</button>
+    </div>
+
+</div>
+
+<script>
+// Sounds
+const correctSound = new Audio("https://www.soundjay.com/buttons/sounds/button-4.mp3");
+const wrongSound = new Audio("https://www.soundjay.com/buttons/sounds/button-10.mp3");
+const levelUpSound = new Audio("https://www.soundjay.com/human/sounds/applause-8.mp3");
+
+// Timer
+let timer;
+let timeLeft = 20;
+
+// Game variables
+let level = 1;
+let score = 0;
+let qCount = 1;
+let maxQ = 10;
+let currentAnswer = "";
+let questions = [];
+let levels = [];
+
+// Lakara list
+const lakaras = [
+    "लट् (Present)",
+    "लङ् (Past)",
+    "लृट् (Future)",
+    "लोट् (Imperative)",
+    "विधिलिङ् (Potential)",
+    "लुङ् (Aorist)",
+    "लुट् (Immediate Future)",
+    "लृङ् (Conditional)",
+    "तुमुन् (Infinitive)"
+];
+
+// Load Levels
+function loadLevels() {
+    levels = [
+        // LEVEL 1
+        [
+            { verb: "गच्छति", lakara: "लट् (Present)" },
+            { verb: "पठति", lakara: "लट् (Present)" },
+            { verb: "अगच्छत्", lakara: "लङ् (Past)" },
+            { verb: "गमिष्यति", lakara: "लृट् (Future)" },
+            { verb: "वदतु", lakara: "लोट् (Imperative)" },
+            { verb: "गन्तुम्", lakara: "तुमुन् (Infinitive)" },
+            { verb: "धावति", lakara: "लट् (Present)" },
+            { verb: "उत्तिष्ठतु", lakara: "लोट् (Imperative)" }
+        ],
+
+        // LEVEL 2
+        [
+            { verb: "गच्छेत्", lakara: "विधिलिङ् (Potential)" },
+            { verb: "जगाम", lakara: "लुङ् (Aorist)" },
+            { verb: "वदतेताम्", lakara: "विधिलिङ् (Potential)" },
+            { verb: "उवाच", lakara: "लुङ् (Aorist)" },
+            { verb: "अदर्शयत्", lakara: "लङ् (Past)" }
+        ],
+
+        // LEVEL 3–10 (Can be expanded more)
+        [
+            { verb: "कर्तुम्", lakara: "तुमुन् (Infinitive)" },
+            { verb: "कुर्यात्", lakara: "विधिलिङ् (Potential)" },
+            { verb: "कुरु", lakara: "लोट् (Imperative)" },
+            { verb: "अकरोत्", lakara: "लङ् (Past)" }
+        ],
+
+        // Fill up to level 10:
+        [
+            { verb: "भवति", lakara: "लट् (Present)" },
+            { verb: "अबवत्", lakara: "लङ् (Past)" }
+        ],
+        [{ verb: "हसति", lakara: "लट् (Present)" }],
+        [{ verb: "अहसत्", lakara: "लङ् (Past)" }],
+        [{ verb: "हसितुम्", lakara: "तुमुन् (Infinitive)" }],
+        [{ verb: "हसिष्यति", lakara: "लृट् (Future)" }],
+        [{ verb: "हसतु", lakara: "लोट् (Imperative)" }],
+        [{ verb: "अहासीत्", lakara: "लुङ् (Aorist)" }]
+    ];
+}
+
+// Start Game
+function startGame() {
+    hideAll();
+
+    loadLevels();
+
+    document.getElementById("progressbar").classList.remove("hidden");
+    document.getElementById("game-area").classList.remove("hidden");
+
+    score = 0;
+    level = 1;
+    qCount = 1;
+
+    startLevel();
+}
+
+// Study Mode
+function showStudyMode() {
+    hideAll();
+    document.getElementById("study-mode").style.display = "block";
+}
+
+// Leaderboard
+function showLeaderboard() {
+    hideAll();
+
+    let list = document.getElementById("leaderboard-list");
+    list.innerHTML = "";
+
+    let board = JSON.parse(localStorage.getItem("leaderboard") || "[]");
+
+    board.forEach((p, i)=>{
+        list.innerHTML += `<div class="leader-item">${i+1}. ${p.name} — ${p.score}</div>`;
+    });
+
+    document.getElementById("leaderboard-box").style.display = "block";
+}
+
+// Go back to menu
+function returnMenu() {
+    hideAll();
+    document.getElementById("menu").classList.remove("hidden");
+}
+
+function hideAll() {
+    document.getElementById("menu").classList.add("hidden");
+    document.getElementById("game-area").classList.add("hidden");
+    document.getElementById("progressbar").classList.add("hidden");
+    document.getElementById("study-mode").style.display = "none";
+    document.getElementById("leaderboard-box").style.display = "none";
+    document.getElementById("certificate").style.display = "none";
+}
+
+// Pick 10–15 questions
+function pickQuestions(arr) {
+    let total = Math.floor(Math.random() * 6) + 10;
+    maxQ = total;
+    document.getElementById("total").innerText = total;
+
+    return [...arr].sort(() => Math.random() - 0.5).slice(0, total);
+}
+
+function startLevel() {
+    questions = pickQuestions(levels[level-1]);
+    loadQuestion();
+}
+
+// Timer
+function startTimer() {
+    timeLeft = 20;
+    updateProgress();
+
+    clearInterval(timer);
+    timer = setInterval(()=>{
+        timeLeft--;
+        document.getElementById("timer").innerText = "Time: " + timeLeft;
+        updateProgress();
+
+        if (timeLeft <= 0) {
+            clearInterval(timer);
+            wrongSound.play();
+
+            document.getElementById("result").innerText = "⏰ Time Up! Correct: " + currentAnswer;
+            document.getElementById("result").className = "wrong";
+        }
+    }, 1000);
+}
+
+function updateProgress() {
+    document.getElementById("progress").style.width = (timeLeft/20)*100 + "%";
+}
+
+// Display question
+function loadQuestion() {
+    document.getElementById("result").innerText = "";
+    document.getElementById("result").className = "";
+
+    document.getElementById("qnum").innerText = qCount;
+
+    let q = questions[qCount-1];
+    currentAnswer = q.lakara;
+
+    document.getElementById("question").innerHTML =
+        `Identify Lakāra:<br><b>${q.verb}</b>`;
+
+    let opts = lakaras.sort(()=>Math.random()-0.5).slice(0,3);
+    if (!opts.includes(currentAnswer)) opts[0] = currentAnswer;
+    opts.sort(()=>Math.random()-0.5);
+
+    let html = "";
+    opts.forEach(o=>{
+        html += `<button class="option-btn" onclick="checkAnswer('${o}')">${o}</button>`;
+    });
+
+    document.getElementById("options").innerHTML = html;
+
+    startTimer();
+}
+
+// Check answer
+function checkAnswer(ch) {
+    clearInterval(timer);
+
+    if (ch === currentAnswer) {
+        correctSound.play();
+        document.getElementById("result").className = "correct";
+        document.getElementById("result").innerText = "✔ Correct!";
+        score++;
+    } else {
+        wrongSound.play();
+        document.getElementById("result").className = "wrong";
+        document.getElementById("result").innerText = "✘ Wrong! Correct: " + currentAnswer;
+    }
+
+    document.getElementById("score").innerText = score;
+}
+
+// Next question
+function nextQuestion() {
+    if (qCount >= maxQ) {
+        level++;
+
+        if (level > 10) {
+            finishGame();
+            return;
+        }
+
+        levelUpSound.play();
+        alert("Level " + (level-1) + " Complete! Starting next level…");
+
+        qCount = 1;
+        startLevel();
+    } else {
+        qCount++;
+        loadQuestion();
+    }
+}
+
+// Finish Game
+function finishGame() {
+    hideAll();
+
+    document.getElementById("certificate").style.display = "block";
+
+    document.getElementById("cert-text").innerText =
+        `You completed all 10 levels with a score of ${score}!`;
+
+    let name = prompt("Enter your name for leaderboard:");
+    if (name) {
+        let board = JSON.parse(localStorage.getItem("leaderboard") || "[]");
+        board.push({ name, score });
+        board.sort((a,b)=>b.score - a.score);
+        localStorage.setItem("leaderboard", JSON.stringify(board));
+    }
+}
+
+</script>
+
+</body>
+</html>
